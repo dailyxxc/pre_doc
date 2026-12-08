@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>预问诊智能体 · 真实问答 Demo</title>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --bg:#eef3f7;
+    --primary:#0d9488; --primary-d:#0f766e; --soft:#ccfbf1;
+    --danger:#dc2626; --danger-bg:#fef2f2; --danger-line:#fecaca;
+    --warn:#b45309; --warn-bg:#fffbeb;
+  }
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-size:14px;-webkit-font-smoothing:antialiased;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;}
+  header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .head{max-width:1200px;margin:0 auto;padding:11px 20px;display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+  .logo{width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,#0d9488,#0891b2);display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700;flex-shrink:0}
+  .head h1{font-size:15px;margin:0;font-weight:600}
+  .head h1 small{color:var(--muted);font-weight:400;font-size:12px;margin-left:8px}
+  .pill{font-size:11.5px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:#f8fafc;color:#475569;white-space:nowrap}
+  .pill b{font-weight:600;color:var(--primary-d)}
+  .pill.on{background:#ecfdf5;border-color:#a7f3d0;color:#0f766e}
+  .head .sp{margin-left:auto}
+  .stage{max-width:1200px;margin:0 auto;padding:20px;display:grid;grid-template-columns:400px minmax(0,1fr);gap:20px;align-items:start}
+  @media(max-width:940px){.stage{grid-template-columns:1fr;padding:14px}}
+
+  /* 手机 */
+  .phone{background:#fff;border:1px solid var(--line);border-radius:24px;overflow:hidden;display:flex;flex-direction:column;height:700px;box-shadow:0 12px 30px rgba(15,23,42,.09)}
+  .phead{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);background:#fbfdfd}
+  .dot{width:7px;height:7px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 3px #dcfce7;flex-shrink:0}
+  .dot.busy{background:#f59e0b;box-shadow:0 0 0 3px #fef3c7}
+  .dot.err{background:#ef4444;box-shadow:0 0 0 3px #fee2e2}
+  .phead b{font-size:13.5px}
+  .phead em{font-style:normal;font-size:11.5px;color:var(--muted);margin-left:auto}
+  .chat{flex:1;overflow-y:auto;padding:15px 13px;display:flex;flex-direction:column;gap:10px;background:#f6fafb}
+  .msg{display:flex;gap:8px;max-width:89%;animation:up .2s ease-out}
+  @keyframes up{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  .msg.user{align-self:flex-end;flex-direction:row-reverse}
+  .av{width:24px;height:24px;border-radius:8px;background:var(--soft);color:var(--primary-d);font-size:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:700}
+  .msg.user .av{background:#e2e8f0;color:#475569}
+  .bubble{padding:9px 12px;border-radius:14px;font-size:13.5px;line-height:1.62;background:#fff;border:1px solid var(--line);color:#1e293b;white-space:pre-wrap;word-break:break-word}
+  .msg.user .bubble{background:var(--primary);border-color:var(--primary);color:#fff;border-bottom-right-radius:5px}
+  .msg.bot .bubble{border-bottom-left-radius:5px}
+  .msg.alert .bubble{background:var(--danger-bg);border-color:var(--danger-line);color:#991b1b}
+  .msg.alert .bubble b{display:block;margin-bottom:3px;color:var(--danger);font-size:13px}
+  .msg.sys .bubble{background:#f1f5f9;border-color:#e2e8f0;color:#64748b;font-size:12px}
+  .typing span{display:inline-block;width:5px;height:5px;border-radius:50%;background:#94a3b8;margin-right:3px;animation:bl 1s infinite}
+  .typing span:nth-child(2){animation-delay:.15s}.typing span:nth-child(3){animation-delay:.3s}
+  @keyframes bl{0%,60%,100%{opacity:.25}30%{opacity:1}}
+  .composer{border-top:1px solid var(--line);padding:10px 12px 12px;background:#fff}
+  .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:9px}
+  .chips:empty{display:none}
+  .chip{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:6px 11px;font-size:12.5px;cursor:pointer;color:#334155;font-family:inherit;transition:.15s}
+  .chip:hover{border-color:var(--primary);color:var(--primary-d);background:#f0fdfa}
+  .irow{display:flex;gap:8px}
+  #inp{flex:1;min-width:0;border:1px solid #cbd5e1;border-radius:10px;padding:9px 12px;font-size:13.5px;outline:none;font-family:inherit;color:var(--ink)}
+  #inp:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(13,148,136,.12)}
+  #inp:disabled{background:#f8fafc;color:#94a3b8}
+  #send{border:0;border-radius:10px;background:var(--primary);color:#fff;padding:0 15px;font-size:13.5px;cursor:pointer;font-family:inherit}
+  #send:disabled{background:#cbd5e1;cursor:not-allowed}
+
+  /* 右侧 */
+  .col{display:flex;flex-direction:column;gap:16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 8px 22px rgba(15,23,42,.05)}
+  .chead{padding:13px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .chead b{font-size:13.5px}
+  .chead .sub{font-size:11.5px;color:var(--muted)}
+  .tools{margin-left:auto;display:flex;gap:7px;flex-wrap:wrap}
+  .btn{font-family:inherit;font-size:12.5px;padding:6px 11px;border-radius:8px;border:1px solid var(--line);background:#fff;color:#334155;cursor:pointer}
+  .btn:hover{border-color:var(--primary);color:var(--primary-d)}
+  .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+  .btn.primary:hover{background:var(--primary-d)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .cbody{padding:16px 18px 20px;display:flex;flex-direction:column;gap:16px}
+  .row{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+  .chief{font-size:20px;font-weight:600}
+  .badge{font-size:12px;padding:3px 10px;border-radius:999px;font-weight:600;white-space:nowrap}
+  .dept{background:#e0f2fe;color:#0369a1}
+  .urg-ok{background:#dcfce7;color:#15803d}
+  .urg-warn{background:#fef3c7;color:#b45309}
+  .urg-danger{background:#fee2e2;color:#b91c1c}
+  h3{font-size:11.5px;color:var(--muted);font-weight:600;letter-spacing:.06em;margin:0 0 9px}
+  .kv{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px 14px;font-size:13px;line-height:1.5}
+  .kv .k{color:var(--muted)}
+  .kv .v{color:#1e293b;word-break:break-word}
+  .kv .v.none{color:#cbd5e1}
+  .redbox{background:var(--danger-bg);border:1px solid var(--danger-line);border-radius:12px;padding:11px 13px}
+  .redbox .t{color:var(--danger);font-weight:700;font-size:12.5px;margin-bottom:6px}
+  .redbox ul{margin:0;padding-left:15px;color:#991b1b;font-size:12.5px;line-height:1.65}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+  .stat{background:#f8fafc;border:1px solid var(--line);border-radius:11px;padding:9px 11px}
+  .stat em{font-style:normal;display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+  .stat b{font-size:16px}
+  .bar{height:6px;border-radius:99px;background:#eef2f6;overflow:hidden;margin-top:8px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,#0d9488,#22c55e);border-radius:99px;transition:width .4s}
+  .empty{color:#94a3b8;font-size:12.5px;line-height:1.75}
+  details{border:1px solid var(--line);border-radius:11px;padding:9px 13px;background:#fbfdfd}
+  summary{font-size:12.5px;color:#475569;cursor:pointer;outline:none}
+  pre{margin:9px 0 0;font-size:11px;line-height:1.55;color:#334155;overflow:auto;max-height:280px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+
+  /* 运行日志 */
+  .log{max-height:330px;overflow:auto}
+  .logrow{display:grid;grid-template-columns:34px 62px minmax(0,1fr) 58px;gap:9px;padding:8px 18px;border-bottom:1px solid #f1f5f9;font-size:12px;align-items:start}
+  .logrow:last-child{border-bottom:0}
+  .logrow .n{color:#94a3b8;font-variant-numeric:tabular-nums}
+  .logrow .ms{color:#475569;font-variant-numeric:tabular-nums}
+  .logrow .sl{color:#1e293b;word-break:break-word}
+  .logrow .tag{font-size:10.5px;padding:2px 7px;border-radius:6px;white-space:nowrap;justify-self:end}
+  .tag.ok{background:#ecfdf5;color:#0f766e}
+  .tag.fix{background:#fffbeb;color:#b45309}
+  .tag.bad{background:#fef2f2;color:#b91c1c}
+  .loghead{display:grid;grid-template-columns:34px 62px minmax(0,1fr) 58px;gap:9px;padding:7px 18px;background:#fbfdfd;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}
+
+  /* 弹窗 */
+  .mask{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:60;display:none;align-items:center;justify-content:center;padding:18px}
+  .mask.show{display:flex}
+  .modal{background:#fff;border-radius:18px;width:100%;max-width:440px;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,.3)}
+  .mhead{padding:16px 20px;border-bottom:1px solid var(--line)}
+  .mhead b{font-size:15px}
+  .mhead p{margin:5px 0 0;font-size:12px;color:var(--muted);line-height:1.6}
+  .mbody{padding:16px 20px;display:flex;flex-direction:column;gap:13px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+  .field input,.field select{width:100%;border:1px solid #cbd5e1;border-radius:9px;padding:9px 11px;font-size:13px;font-family:inherit;outline:none;color:var(--ink);background:#fff}
+  .field input:focus,.field select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(13,148,136,.12)}
+  .hint{font-size:11.5px;color:#94a3b8;line-height:1.6}
+  .mfoot{padding:13px 20px;border-top:1px solid var(--line);display:flex;gap:9px;align-items:center;background:#fbfdfd}
+  .mfoot .st{font-size:12px;color:var(--muted)}
+  .mfoot .st.ok{color:#0f766e}.mfoot .st.err{color:#b91c1c}
+  .mfoot .sp{margin-left:auto;display:flex;gap:8px}
+  .warnbox{background:var(--warn-bg);border:1px solid #fde68a;border-radius:10px;padding:10px 12px;font-size:11.5px;line-height:1.65;color:#92400e}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head">
+    <div class="logo">预</div>
+    <h1>预问诊智能体<small>真实大模型问答 · 双引擎（LLM 抽取 + 规则兜底）</small></h1>
+    <span class="sp"></span>
+    <span class="pill on" id="pillModel">引擎 · 未配置</span>
+    <span class="pill" id="pillKey">密钥 · 未设置</span>
+    <button class="btn" id="btnCfg">接口设置</button>
+  </div>
+</header>
+
+<main class="stage">
+  <!-- 患者端 -->
+  <section class="phone">
+    <div class="phead">
+      <span class="dot" id="dot"></span>
+      <b>预问诊助手</b>
+      <em id="turnTip">未开始</em>
+    </div>
+    <div class="chat" id="chat"></div>
+    <div class="composer">
+      <div class="chips" id="chips"></div>
+      <div class="irow">
+        <input id="inp" placeholder="真实说话就行，比如：右边肚子一阵一阵绞着疼，两天了" autocomplete="off">
+        <button id="send">发送</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 右侧 -->
+  <div class="col">
+    <section class="card">
+      <div class="chead">
+        <b>诊前摘要</b>
+        <span class="sub" id="docTime">实时生成</span>
+        <div class="tools">
+          <button class="btn" id="btnDemo1">演示·普通</button>
+          <button class="btn" id="btnDemo2">演示·红旗</button>
+          <button class="btn" id="btnCopy">复制 JSON</button>
+          <button class="btn" id="btnDl">下载</button>
+          <button class="btn primary" id="btnReset">重新开始</button>
+        </div>
+      </div>
+      <div class="cbody" id="doc"></div>
+    </section>
+
+    <section class="card">
+      <div class="chead">
+        <b>运行日志</b>
+        <span class="sub">每轮的模型输出、程序纠正与红旗判定依据</span>
+      </div>
+      <div class="loghead"><span>轮</span><span>耗时</span><span>抽取 / 校验</span><span>状态</span></div>
+      <div class="log" id="log"><div class="logrow"><span class="n">—</span><span class="ms"></span><span class="sl" style="color:#94a3b8">开始问诊后，这里会逐轮记录模型返回了什么、程序改了什么。</span><span></span></div></div>
+    </section>
+  </div>
+</main>
+
+<!-- 设置弹窗 -->
+<div class="mask" id="mask">
+  <div class="modal">
+    <div class="mhead">
+      <b>接口设置</b>
+      <p>密钥只保存在你自己的浏览器里（localStorage），不写进页面源码，也不会随链接发出去。清除浏览器数据后需重新填写。</p>
+    </div>
+    <div class="mbody">
+      <div class="field">
+        <label>API 地址</label>
+        <input id="fBase" placeholder="https://api.52pay.com/v1">
+      </div>
+      <div class="field">
+        <label>API Key</label>
+        <input id="fKey" type="password" placeholder="sk-..." autocomplete="off">
+      </div>
+      <div class="field">
+        <label>对话模型</label>
+        <select id="fModel">
+          <option value="deepseek-v4.1-flash">deepseek-v4.1-flash（评测最优，约 2.8s）</option>
+          <option value="claude-haiku-4-5">claude-haiku-4-5</option>
+          <option value="glm-5.4">glm-5.4</option>
+          <option value="deepseek-v4-pro">deepseek-v4-pro（更慢更稳）</option>
+        </select>
+      </div>
+      <div class="warnbox">这是一个公开可访问的网页，所以密钥不写在代码里。如果要把 demo 发给别人长期使用，应该加一层后端代理，别把 key 交给浏览器。</div>
+      <div class="hint" id="cfgHint"></div>
+    </div>
+    <div class="mfoot">
+      <span class="st" id="cfgState">未测试</span>
+      <span class="sp">
+        <button class="btn" id="btnTest">测试连接</button>
+        <button class="btn primary" id="btnSave">保存并开始</button>
+      </span>
+    </div>
+  </div>
+</div>
+
+<script>
+/*__ENGINE__*/
+
+/* ============================================================
+ * 界面层
+ * ============================================================ */
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const LS_KEY = 'preconsult.cfg.v2';
+const DEFAULT_BASE = 'https://api.52pay.com/v1';
+
+const DISCLAIMER = '本工具用于就诊前信息采集，不做诊断、不开处方、不判断病情轻重。我整理的内容会作为诊前摘要给医生参考，最终判断以医生面诊为准。';
+
+let S = null;
+
+function blank(){
+  return {
+    started:false, chief:'', tpl:null, slots:{}, msgs:[], log:[],
+    red:[], turns:0, t0:0, stage:'idle', busy:false, escalated:false, note:'',
+    curSlot:null, corrTotal:0
+  };
+}
+
+/* ---------- 配置 ---------- */
+let CFG = { base: DEFAULT_BASE, key: '', model: 'deepseek-v4.1-flash' };
+try { const raw = localStorage.getItem(LS_KEY); if (raw) CFG = Object.assign(CFG, JSON.parse(raw)); } catch(e){}
+
+function saveCfg(){
+  CFG.base = ($('fBase').value || DEFAULT_BASE).trim().replace(/\/+$/,'');
+  CFG.key = $('fKey').value.trim();
+  CFG.model = $('fModel').value;
+  try { localStorage.setItem(LS_KEY, JSON.stringify(CFG)); } catch(e){}
+  paintPills();
+}
+
+function paintPills(){
+  $('pillModel').textContent = '引擎 · ' + (CFG.model || '未配置');
+  $('pillKey').textContent = '密钥 · ' + (CFG.key ? '已设置' : '未设置');
+  $('pillKey').className = 'pill' + (CFG.key ? ' on' : '');
+}
+
+function openCfg(){
+  $('fBase').value = CFG.base || DEFAULT_BASE;
+  $('fKey').value = CFG.key || '';
+  $('fModel').value = CFG.model || 'deepseek-v4.1-flash';
+  $('cfgState').textContent = '未测试';
+  $('cfgState').className = 'st';
+  $('mask').classList.add('show');
+}
+
+/* ---------- 接口调用 ---------- */
+async function api(messages, model){
+  if (!CFG.key) throw new Error('还没有设置 API Key');
+  const ctl = new AbortController();
+  const timer = setTimeout(()=>ctl.abort(), 60000);
+  const t0 = Date.now();
+  try{
+    const r = await fetch((CFG.base || DEFAULT_BASE) + '/chat/completions', {
+      method:'POST',
+      headers:{ 'Authorization':'Bearer ' + CFG.key, 'Content-Type':'application/json' },
+      body: JSON.stringify({ model: model || CFG.model, messages, temperature:0.2, max_tokens:900 }),
+      signal: ctl.signal
+    });
+    const ms = Date.now() - t0;
+    const text = await r.text();
+    if (!r.ok) throw new Error('接口返回 ' + r.status + '：' + text.slice(0,120));
+    let j; try { j = JSON.parse(text); } catch(e){ throw new Error('返回内容不是 JSON'); }
+    if (j.error) throw new Error(j.error.message || '接口报错');
+    const content = j?.choices?.[0]?.message?.content || '';
+    return { content, ms };
+  } finally { clearTimeout(timer); }
+}
+
+/* ---------- 主流程 ---------- */
+function pushBot(t){ S.msgs.push({role:'bot', text:t}); }
+function pushUser(t){ S.msgs.push({role:'user', text:t}); }
+function pushAlert(title, text){ S.msgs.push({role:'alert', title, text}); }
+function pushSys(t){ S.msgs.push({role:'sys', text:t}); }
+
+function start(){
+  S.started = true; S.t0 = Date.now(); S.stage = 'collect';
+  pushBot(DISCLAIMER);
+  pushBot('那我们开始。您这次主要是哪里不舒服？可以说得具体一点，比如哪个部位、多久了。');
+  S.curSlot = '主诉';
+  render();
+}
+
+async function handleUtterance(text){
+  if (S.busy) return;
+  pushUser(text);
+  S.busy = true; render();
+
+  try{
+    if (S.stage === 'confirm'){
+      if (/补充|不对|还要说|还有/.test(text)){
+        S.note = (S.note ? S.note + '；' : '') + text;
+        pushBot('好，这条我补到摘要里了。还有别的要补充吗？没有的话回我「确认无误」。');
+        S.busy = false; render(); return;
+      }
+      finishConfirm(); S.busy = false; render(); return;
+    }
+
+    if (!S.tpl){
+      const c = classify(text);
+      S.chief = c.chief; S.tpl = TEMPLATES[c.tpl];
+      pushSys('主诉归类：' + c.chief + '（' + S.tpl.name + ' 模板，关键词规则判定）');
+    }
+
+    await runTurn(text);
+  }catch(err){
+    pushSys('本轮失败：' + err.message + '。可以直接再说一遍，或点右上角检查接口设置。');
+  }finally{
+    S.busy = false; render();
+  }
+}
+
+/* 关键词归类：确定性、零延迟、不花钱 */
+const CLASSIFY_RULES = [
+  { tpl:'abdomen',  chief:'腹痛', re:/腹痛|肚子疼|肚子痛|胃疼|胃痛|腹疼|小腹|肚子不舒服|拉肚子|腹泻/ },
+  { tpl:'headache', chief:'头痛', re:/头痛|头疼|偏头痛|脑袋疼|头晕胀/ },
+  { tpl:'fever',    chief:'发热', re:/发烧|发热|烧到|体温|低烧|高烧/ },
+  { tpl:'cough',    chief:'咳嗽', re:/咳嗽|干咳|咳痰|嗓子痒咳|咳了/ }
+];
+function classify(text){
+  for (const r of CLASSIFY_RULES) if (r.re.test(text)) return { chief:r.chief, tpl:r.tpl };
+  return { chief: text.slice(0,12), tpl:'other' };
+}
+
+async function runTurn(utterance){
+  const nk = nextSlot(S.tpl, S.slots);
+  if (!nk) { await toConfirm(); return; }
+
+  const messages = [
+    { role:'system', content: SYSTEM_PROMPT },
+    { role:'user', content: buildUserPrompt({ tpl:S.tpl, slots:S.slots, nextKey:nk, utterance, chief:S.chief }) }
+  ];
+  const { content, ms } = await api(messages);
+  const obj = parseModelJSON(content);
+  const v = validateOutput(obj, S.tpl);
+  S.turns++;
+
+  Object.keys(v.slots).forEach(k => { S.slots[k] = v.slots[k]; });
+
+  const miss = missingList(S.tpl, S.slots);
+  const corr = [];
+  if (v.errors.length) corr.push(v.errors.join('/'));
+
+  let asked = v.asked_slot;
+  if (miss.length && !miss.some(m => m.key === asked)){
+    asked = miss[0].key;
+    if (v.asked_slot) corr.push('模型想追问「' + v.asked_slot + '」，已纠正为「' + asked + '」');
+  }
+  S.corrTotal += corr.length;
+
+  const g = guardReply(v.reply);
+  if (!g.ok) corr.push('话术拦截：' + g.reasons.join('/'));
+
+  const hits = checkRedFlags(S.tpl.key, S.slots, utterance, v.red_flag_signals);
+
+  S.log.push({
+    n: S.turns, ms, slots: v.slots, asked: v.asked_slot,
+    corr: corr.slice(), red: hits.map(h=>h.title), llmFlags: v.red_flag_signals
+  });
+
+  pushBot(g.text);
+  S.curSlot = miss.length ? asked : null;
+
+  if (hits.length){
+    S.red = hits; S.escalated = true;
+    hits.forEach(h => pushAlert('红旗预警 · ' + h.title + '（来源：' + h.from + '）', h.advice));
+    pushBot('您描述的情况里有需要优先排除的急症信号。后面常规的问题我先不问了，以免耽误时间——请尽快去急诊，或拨打急救电话。');
+    await toConfirm(true);
+    return;
+  }
+
+  if (!miss.length) { await toConfirm(); return; }
+  render();
+}
+
+async function toConfirm(escalated){
+  S.stage = 'confirm';
+  S.curSlot = '确认';
+  if (!escalated) pushBot('基本信息我问完了，摘要已经同步到医生端。您看一下右侧的内容，有没有需要补充或说错的？');
+  else pushBot('右侧摘要已同步。信息如果没问题，回我「确认无误」，我推送到医生端。');
+  render();
+}
+
+function finishConfirm(){
+  S.stage = 'done'; S.curSlot = null;
+  const tr = triage(S.tpl, S.slots, S.red);
+  pushBot('已生成诊前摘要。建议就诊科室：' + tr.dept + '；分级：' + tr.level + '。到院后请把这份摘要给接诊医生看。');
+  render();
+}
+
+/* ---------- 渲染 ---------- */
+function esc(s){
+  return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function render(){
+  renderChat(); renderChips(); renderDoc(); renderLog(); renderStatus();
+}
+
+function renderChat(){
+  const box = $('chat');
+  let html = S.msgs.map(m=>{
+    if (m.role === 'user') return '<div class="msg user"><div class="av">我</div><div class="bubble">' + esc(m.text) + '</div></div>';
+    if (m.role === 'alert') return '<div class="msg alert"><div class="av">!</div><div class="bubble"><b>' + esc(m.title) + '</b>' + esc(m.text) + '</div></div>';
+    if (m.role === 'sys') return '<div class="msg sys"><div class="av">·</div><div class="bubble">' + esc(m.text) + '</div></div>';
+    return '<div class="msg bot"><div class="av">AI</div><div class="bubble">' + esc(m.text) + '</div></div>';
+  }).join('');
+  if (S.busy) html += '<div class="msg bot"><div class="av">AI</div><div class="bubble typing"><span></span><span></span><span></span></div></div>';
+  box.innerHTML = html;
+  box.scrollTop = box.scrollHeight;
+}
+
+function renderChips(){
+  const box = $('chips');
+  if (S.busy || S.stage === 'done' || !S.curSlot){ box.innerHTML = S.stage === 'done' ? '<button class="chip" data-reset="1">重新开一次</button>' : ''; return; }
+  let chips = [];
+  if (S.curSlot === '主诉') chips = ['发热', '肚子疼', '头痛', '咳嗽', '其他不舒服'];
+  else if (S.curSlot === '确认') chips = ['确认无误', '还有要补充的'];
+  else {
+    const d = slotsOf(S.tpl).find(s => s.key === S.curSlot);
+    chips = d ? d.chips.slice(0, 6) : [];
+  }
+  box.innerHTML = chips.length ? chips.map(c => '<button class="chip" data-chip="' + esc(c) + '">' + esc(c) + '</button>').join('') : '';
+}
+
+function fieldRows(slots){
+  return slots.map(s=>{
+    const v = S.slots[s.key];
+    const t = Array.isArray(v) ? v.join('、') : v;
+    return '<div class="k">' + esc(s.key) + '</div><div class="v ' + (t?'':'none') + '">' + (t?esc(t):'未采集') + '</div>';
+  }).join('');
+}
+
+function renderDoc(){
+  const all = S.tpl ? slotsOf(S.tpl) : TAIL_SLOTS;
+  const filled = all.filter(s => S.slots[s.key]).length;
+  const pct = Math.round(filled / all.length * 100);
+  const tr = S.tpl ? triage(S.tpl, S.slots, S.red) : null;
+  const has = S.chief || Object.keys(S.slots).length;
+
+  const redHtml = S.red.length ? '<div class="redbox"><div class="t">⚠ 红旗预警 · 已触发紧急升级</div><ul>' +
+    S.red.map(r => '<li><b>' + esc(r.title) + '</b>：' + esc(r.advice) + '</li>').join('') + '</ul></div>' : '';
+
+  $('doc').innerHTML =
+    '<div class="row"><div class="chief">' + (S.chief ? esc(S.chief) : '等待患者主诉') + '</div>' +
+      (has && tr ? '<span class="badge dept">建议科室 · ' + esc(tr.dept) + '</span><span class="badge ' + tr.cls + '">' + esc(tr.level) + '</span>' : '') +
+    '</div>' +
+    redHtml +
+    (has && S.tpl ? (
+      '<div><h3>现病史</h3><div class="kv">' + fieldRows(S.tpl.slots) + '</div></div>' +
+      '<div><h3>既往与用药</h3><div class="kv">' + fieldRows(TAIL_SLOTS) + '</div></div>'
+    ) : '<div class="empty">患者开始对话后，这里会实时生成结构化摘要。<br>也可以点「演示·普通」或「演示·红旗」，走一遍真实模型链路。</div>') +
+    (S.note ? '<div><h3>患者补充</h3><div class="kv"><div class="k">补充说明</div><div class="v">' + esc(S.note) + '</div></div></div>' : '') +
+    '<div><h3>采集质量</h3><div class="stats">' +
+      '<div class="stat"><em>槽位完整率</em><b>' + (has ? pct + '%' : '—') + '</b></div>' +
+      '<div class="stat"><em>对话轮次</em><b>' + (S.turns || '—') + '</b></div>' +
+      '<div class="stat"><em>程序纠正</em><b>' + (S.corrTotal || 0) + '</b></div>' +
+    '</div><div class="bar"><i style="width:' + (has?pct:0) + '%"></i></div></div>' +
+    '<details><summary>查看结构化 JSON（可对接 HIS / 电子病历）</summary><pre>' + esc(JSON.stringify(buildRecord(), null, 2)) + '</pre></details>' +
+    '<div class="hint">模型负责听懂人话和追问措辞，槽位顺序、红旗判定、话术拦截、分诊分级由本页的确定性规则代码执行——模型说错话会被改写，模型漏抽会被规则兜住。</div>';
+}
+
+function renderLog(){
+  if (!S.log.length){
+    $('log').innerHTML = '<div class="logrow"><span class="n">—</span><span class="ms"></span><span class="sl" style="color:#94a3b8">开始问诊后，这里会逐轮记录模型返回了什么、程序改了什么。</span><span></span></div>';
+    return;
+  }
+  $('log').innerHTML = S.log.map(l=>{
+    const parts = [];
+    const keys = Object.keys(l.slots);
+    parts.push(keys.length ? keys.map(k => k + '=' + (Array.isArray(l.slots[k]) ? l.slots[k].join('/') : l.slots[k])).join('；') : '本轮未抽取到槽位');
+    if (l.asked) parts.push('追问：' + l.asked);
+    if (l.llmFlags && l.llmFlags.length) parts.push('模型上报信号：' + l.llmFlags.join('/'));
+    if (l.corr.length) parts.push('⚠ ' + l.corr.join('；'));
+    let tag = '<span class="tag ok">正常</span>';
+    if (l.red.length) tag = '<span class="tag bad">红旗</span>';
+    else if (l.corr.length) tag = '<span class="tag fix">已纠正</span>';
+    return '<div class="logrow"><span class="n">' + l.n + '</span><span class="ms">' + l.ms + 'ms</span><span class="sl">' + esc(parts.join('　｜　')) + '</span>' + tag + '</div>';
+  }).join('');
+}
+
+function renderStatus(){
+  const d = $('dot');
+  d.className = 'dot' + (S.busy ? ' busy' : '');
+  $('turnTip').textContent = S.busy ? '模型思考中' : (S.turns ? '已 ' + S.turns + ' 轮' : (S.started ? '进行中' : '未开始'));
+  if (S.t0){
+    const sec = Math.round((Date.now() - S.t0)/1000);
+    $('docTime').textContent = S.stage === 'done' ? '完成 · ' + sec + 's' : '采集中 ' + sec + 's';
+  } else $('docTime').textContent = '实时生成';
+}
+
+/* ---------- 结构化输出 ---------- */
+function buildRecord(){
+  const v = h => (Array.isArray(h) ? h : (h ? [h] : []));
+  const hpi = {}, pmh = {};
+  if (S.tpl){
+    S.tpl.slots.forEach(s => { if (S.slots[s.key]) hpi[s.key] = S.slots[s.key]; });
+  }
+  TAIL_SLOTS.forEach(s => { if (S.slots[s.key]) pmh[s.key] = S.slots[s.key]; });
+  const tr = S.tpl ? triage(S.tpl, S.slots, S.red) : { dept:null, level:null };
+  return {
+    schema:'preconsult.intake.v1',
+    session_id:'S' + (S.t0 ? new Date(S.t0).getTime().toString(36) : 'pending'),
+    engine:{ model: CFG.model, extraction:'llm', rules:'deterministic' },
+    chief_complaint: S.chief || null,
+    hpi, history: pmh,
+    patient_note: S.note || null,
+    red_flags: S.red.map(r => ({ title:r.title, advice:r.advice, source:r.from })),
+    triage:{ department: tr.dept, urgency: tr.level },
+    quality:{
+      turns: S.turns,
+      escalated: S.escalated,
+      corrections: S.corrTotal,
+      duration_sec: S.t0 ? Math.round((Date.now() - S.t0)/1000) : 0,
+      filled_slots: S.tpl ? slotsOf(S.tpl).filter(s=>S.slots[s.key]).length : 0,
+      total_slots: S.tpl ? slotsOf(S.tpl).length : 0
+    },
+    disclaimer:'规则状态机 + 大模型抽取生成，仅供演示；非诊断意见，不能替代医生面诊。'
+  };
+}
+
+/* ---------- 事件 ---------- */
+$('chips').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.reset){ doReset(); start(); return; }
+  const v = b.dataset.chip; if (!v) return;
+  if (!CFG.key){ openCfg(); return; }
+  handleUtterance(v);
+});
+
+$('send').addEventListener('click', sendText);
+$('inp').addEventListener('keydown', e=>{ if (e.key === 'Enter') sendText(); });
+function sendText(){
+  const el = $('inp'); const v = el.value.trim();
+  if (!v || S.busy) return;
+  if (!CFG.key){ openCfg(); return; }
+  el.value = '';
+  handleUtterance(v);
+}
+
+$('btnCfg').addEventListener('click', openCfg);
+$('btnSave').addEventListener('click', ()=>{
+  saveCfg();
+  $('mask').classList.remove('show');
+  if (!S.started) start();
+});
+$('btnTest').addEventListener('click', async ()=>{
+  const st = $('cfgState');
+  st.textContent = '测试中…'; st.className = 'st';
+  CFG.base = ($('fBase').value || DEFAULT_BASE).trim().replace(/\/+$/,'');
+  CFG.key = $('fKey').value.trim();
+  CFG.model = $('fModel').value;
+  if (!CFG.key){ st.textContent = '请先填 Key'; st.className = 'st err'; return; }
+  try{
+    const r = await api([{role:'user',content:'只输出两个字：正常'}]);
+    st.textContent = '连通正常 · 回复「' + (r.content||'').trim().slice(0,10) + '」· ' + r.ms + 'ms';
+    st.className = 'st ok';
+  }catch(e){
+    st.textContent = '失败：' + e.message.slice(0,60);
+    st.className = 'st err';
+  }
+});
+$('btnReset').addEventListener('click', ()=>{ doReset(); start(); });
+
+$('btnCopy').addEventListener('click', async ()=>{
+  const txt = JSON.stringify(buildRecord(), null, 2);
+  try { await navigator.clipboard.writeText(txt); $('btnCopy').textContent = '已复制'; }
+  catch(e){
+    const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta); $('btnCopy').textContent = '已复制';
+  }
+  setTimeout(()=>{ $('btnCopy').textContent = '复制 JSON'; }, 1400);
+});
+$('btnDl').addEventListener('click', ()=>{
+  const blob = new Blob([JSON.stringify(buildRecord(), null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'intake_record_' + Date.now() + '.json';
+  a.click(); URL.revokeObjectURL(a.href);
+});
+
+/* ---------- 演示脚本 ---------- */
+const DEMO = {
+  normal: ['最近老是咳嗽', '咳了快两个星期了，有黄痰', '有点低烧，嗓子也疼', '不抽烟', '30岁左右', '没有慢性病', '没有过敏', '没在吃药'],
+  red:    ['我这几天肚子疼得厉害', '右下腹，一阵一阵绞着疼', '差不多两天了', '又吐了两次，今天拉的都是黑便']
+};
+
+async function runDemo(kind){
+  if (!CFG.key){ openCfg(); return; }
+  doReset(); start(); await sleep(400);
+  const list = DEMO[kind];
+  for (const u of list){
+    if (S.busy || S.stage === 'done') break;
+    $('inp').value = u;
+    await handleUtterance(u);
+    await sleep(500);
+  }
+  if (S.stage === 'confirm' && !S.busy){ await sleep(400); await handleUtterance('确认无误'); }
+}
+$('btnDemo1').addEventListener('click', ()=>runDemo('normal'));
+$('btnDemo2').addEventListener('click', ()=>runDemo('red'));
+
+/* ---------- 初始化 ---------- */
+function doReset(){
+  S = blank();
+  render();
+}
+paintPills();
+doReset();
+if (CFG.key) start(); else { S.stage = 'idle'; openCfg(); }
+setInterval(()=>{ if (S.t0 && S.stage !== 'done') renderStatus(); }, 1000);
+</script>
+</body>
+</html>

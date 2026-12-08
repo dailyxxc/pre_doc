@@ -1,0 +1,19 @@
+{
+  "name": "pre-consultation-agent",
+  "version": "1.0.0",
+  "description": "预问诊智能体：LLM 负责听懂人话，确定性规则负责不出错",
+  "type": "module",
+  "scripts": {
+    "build": "python3 build.py",
+    "eval": "node eval/run_eval.mjs",
+    "serve": "python3 -m http.server 8080"
+  },
+  "keywords": [
+    "pre-consultation",
+    "medical-intake",
+    "llm",
+    "clinical-nlp",
+    "safety-rules"
+  ],
+  "license": "MIT"
+}

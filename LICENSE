@@ -1,0 +1,34 @@
+MIT License
+
+Copyright (c) 2026 dailyxxc
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+医疗用途免责声明 / Medical Disclaimer
+
+本项目是技术演示原型，不是医疗器械，不构成诊断、治疗或用药建议，
+不可用于真实临床决策。若用于任何真实医疗场景，须完成相应的法规审批
+（如中国 NMPA、新加坡 HSA）与伦理审查，并由具备资质的医疗人员审核
+全部问诊模板与红旗规则。
+
+This is a technical prototype, NOT a medical device. It must not be used for
+real clinical decision-making without regulatory clearance and review by
+qualified clinicians.
