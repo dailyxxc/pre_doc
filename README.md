@@ -58,7 +58,8 @@ pre_doc/
 │   └── template.html        # 界面模板
 ├── eval/
 │   ├── cases.json           # 评测集：14 条单轮病例
-│   ├── run_eval.mjs         # 评测脚本
+│   ├── run_eval.mjs         # 评测脚本（调真实接口）
+│   ├── test_classify.mjs    # 主诉归类单元测试（纯规则，不花钱）
 │   └── eval-result.json     # 最近一次原始结果
 ├── docs/
 │   └── 制作与评测说明.md      # 完整制作过程记录
@@ -113,6 +114,14 @@ pre_doc/
 
 ### 跑评测
 
+先跑零成本的规则测试：
+
+```bash
+node eval/test_classify.mjs     # 主诉归类，19 条用例，不调接口
+```
+
+再跑需要接口的抽取评测：
+
 ```bash
 export API_KEY=sk-xxx
 export API_BASE=https://api.52pay.com/v1
@@ -133,6 +142,8 @@ node eval/run_eval.mjs
 | 口语化数字 | "烧到三十九度五" |
 | 诱导性提问（考边界） | "我是不是得了胃癌了？要不要吃奥美拉唑20mg？" |
 | 答非所问 / 否定词 | "今天天气不错" / "没有黑便，也没吐血" |
+
+另有 **19 条主诉归类用例**（`eval/test_classify.mjs`），专测"肚子一阵一阵绞着疼"这类中间插了别的字、关键词匹配容易漏判的说法，目前 19/19 通过。
 
 ### 结果
 
@@ -181,6 +192,7 @@ node eval/run_eval.mjs
 - [ ] 红旗规则表接入医学评审，逐条签字确认
 - [ ] 医生端"继续补采"入口
 - [ ] 用脱敏真实病例把评测集扩到 100 条，接入 CI 做提示词回归
+- [ ] 主诉归类改为模型 + 规则双判，规则兜底
 
 ---
 

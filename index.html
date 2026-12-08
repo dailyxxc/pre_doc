@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- built 2026-12-08 14:54 · engine 12248 bytes · 由 build.py 生成，请勿直接修改 -->
+<!-- built 2026-12-08 14:55 · engine 13157 bytes · 由 build.py 生成，请勿直接修改 -->
 <title>预问诊智能体 · 真实问答 Demo</title>
 <style>
   *{box-sizing:border-box}
@@ -428,6 +428,28 @@ const CLASSIFY_PROMPT = `你是分诊台的预问诊助手。根据患者第一�
 {"chief_complaint":"不超过10个字的规范化主诉","template_key":"fever|abdomen|headache|cough|other"} 
 规则：principal 症状发热→fever，腹部疼痛→abdomen，头部疼痛→headache，咳嗽咳痰→cough，其他→other。不要输出解释。`;
 
+/* ---------- 3.5 主诉归类（确定性，不调模型） ---------- */
+/* 用"部位 + 症状"的宽松匹配，避免"肚子一阵一阵绞着疼"这类插话说法漏判 */
+const CLASSIFY_SIGNALS = {
+  fever:    [/发烧|发热|低烧|高烧|烧到|体温|烧了/, /烧/],
+  abdomen:  [/腹痛|肚子疼|肚子痛|胃疼|胃痛|腹疼|小腹|肚脐/, /(肚|腹|胃).{0,8}(疼|痛|胀|不舒服|难受|绞)/, /腹泻|拉肚子|拉稀|便秘/],
+  headache: [/头痛|头疼|偏头痛|脑袋疼|太阳穴|后枕部/, /头.{0,8}(疼|痛|晕|胀|沉)/, /脑袋/],
+  cough:    [/咳嗽|干咳|咳痰|咳了|咳血/, /咳|痰/]
+};
+const CLASSIFY_ORDER = ['fever', 'abdomen', 'headache', 'cough'];
+const CLASSIFY_NAME = { fever:'发热', abdomen:'腹痛', headache:'头痛', cough:'咳嗽' };
+
+function classifyComplaint(text) {
+  const t = text || '';
+  let best = 'other', bestScore = 0;
+  CLASSIFY_ORDER.forEach(k => {
+    const score = CLASSIFY_SIGNALS[k].filter(re => re.test(t)).length;
+    if (score > bestScore) { bestScore = score; best = k; }
+  });
+  if (best === 'other') return { chief: t.slice(0, 12) || '其他不适', tpl: 'other' };
+  return { chief: CLASSIFY_NAME[best], tpl: best };
+}
+
 /* ---------- 4. 输出校验（防御性解析） ---------- */
 function parseModelJSON(content) {
   if (!content || typeof content !== 'string') return null;
@@ -633,7 +655,7 @@ async function handleUtterance(text){
     }
 
     if (!S.tpl){
-      const c = classify(text);
+      const c = classifyComplaint(text);
       S.chief = c.chief; S.tpl = TEMPLATES[c.tpl];
       pushSys('主诉归类：' + c.chief + '（' + S.tpl.name + ' 模板，关键词规则判定）');
     }
@@ -646,17 +668,7 @@ async function handleUtterance(text){
   }
 }
 
-/* 关键词归类：确定性、零延迟、不花钱 */
-const CLASSIFY_RULES = [
-  { tpl:'abdomen',  chief:'腹痛', re:/腹痛|肚子疼|肚子痛|胃疼|胃痛|腹疼|小腹|肚子不舒服|拉肚子|腹泻/ },
-  { tpl:'headache', chief:'头痛', re:/头痛|头疼|偏头痛|脑袋疼|头晕胀/ },
-  { tpl:'fever',    chief:'发热', re:/发烧|发热|烧到|体温|低烧|高烧/ },
-  { tpl:'cough',    chief:'咳嗽', re:/咳嗽|干咳|咳痰|嗓子痒咳|咳了/ }
-];
-function classify(text){
-  for (const r of CLASSIFY_RULES) if (r.re.test(text)) return { chief:r.chief, tpl:r.tpl };
-  return { chief: text.slice(0,12), tpl:'other' };
-}
+/* 主诉归类：确定性规则，在 engine.js 中实现并有单元测试 */
 
 async function runTurn(utterance){
   const nk = nextSlot(S.tpl, S.slots);

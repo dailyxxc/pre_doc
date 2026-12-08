@@ -333,7 +333,7 @@ async function handleUtterance(text){
     }
 
     if (!S.tpl){
-      const c = classify(text);
+      const c = classifyComplaint(text);
       S.chief = c.chief; S.tpl = TEMPLATES[c.tpl];
       pushSys('主诉归类：' + c.chief + '（' + S.tpl.name + ' 模板，关键词规则判定）');
     }
@@ -346,17 +346,7 @@ async function handleUtterance(text){
   }
 }
 
-/* 关键词归类：确定性、零延迟、不花钱 */
-const CLASSIFY_RULES = [
-  { tpl:'abdomen',  chief:'腹痛', re:/腹痛|肚子疼|肚子痛|胃疼|胃痛|腹疼|小腹|肚子不舒服|拉肚子|腹泻/ },
-  { tpl:'headache', chief:'头痛', re:/头痛|头疼|偏头痛|脑袋疼|头晕胀/ },
-  { tpl:'fever',    chief:'发热', re:/发烧|发热|烧到|体温|低烧|高烧/ },
-  { tpl:'cough',    chief:'咳嗽', re:/咳嗽|干咳|咳痰|嗓子痒咳|咳了/ }
-];
-function classify(text){
-  for (const r of CLASSIFY_RULES) if (r.re.test(text)) return { chief:r.chief, tpl:r.tpl };
-  return { chief: text.slice(0,12), tpl:'other' };
-}
+/* 主诉归类：确定性规则，在 engine.js 中实现并有单元测试 */
 
 async function runTurn(utterance){
   const nk = nextSlot(S.tpl, S.slots);
